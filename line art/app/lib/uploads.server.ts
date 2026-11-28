@@ -547,7 +547,12 @@ export const createOrderFileUrl = (
 
 const lineArtOrderSignaturePayload = (
   upload: Pick<Upload, "shop" | "uploadId" | "lineArtStorageKey">
-) => `${upload.shop}:${upload.uploadId}:${upload.lineArtStorageKey}:line-art`;
+) => `${upload.shop}:${upload.uploadId}:line-art`;
+
+const legacyLineArtOrderSignaturePayload = (
+  upload: Pick<Upload, "shop" | "uploadId" | "lineArtStorageKey">,
+  storageKey: string
+) => `${upload.shop}:${upload.uploadId}:${storageKey}:line-art`;
 
 const signLineArtOrderFileUrl = (
   upload: Pick<Upload, "shop" | "uploadId" | "lineArtStorageKey">
@@ -555,6 +560,15 @@ const signLineArtOrderFileUrl = (
   crypto
     .createHmac("sha256", requireServerEnv("SHOPIFY_API_SECRET"))
     .update(lineArtOrderSignaturePayload(upload))
+    .digest("hex");
+
+const signLegacyLineArtOrderFileUrl = (
+  upload: Pick<Upload, "shop" | "uploadId" | "lineArtStorageKey">,
+  storageKey: string
+) =>
+  crypto
+    .createHmac("sha256", requireServerEnv("SHOPIFY_API_SECRET"))
+    .update(legacyLineArtOrderSignaturePayload(upload, storageKey))
     .digest("hex");
 
 export const createLineArtOrderFileUrl = (
@@ -628,13 +642,34 @@ export const getStoredLineArtResponseForOrderLink = async ({
   }
 
   const expected = signLineArtOrderFileUrl(upload);
-  const expectedBuffer = Buffer.from(expected, "hex");
   const actualBuffer = Buffer.from(token, "hex");
 
-  if (
-    expectedBuffer.length !== actualBuffer.length ||
-    !crypto.timingSafeEqual(expectedBuffer, actualBuffer)
-  ) {
+  const tokenMatches = (candidate: string) => {
+    const candidateBuffer = Buffer.from(candidate, "hex");
+    return (
+      candidateBuffer.length === actualBuffer.length &&
+      crypto.timingSafeEqual(candidateBuffer, actualBuffer)
+    );
+  };
+
+  if (tokenMatches(expected)) {
+    const file = await fetchStoredFile(upload.lineArtStorageKey);
+    return { upload, file };
+  }
+
+  const shopSlug = upload.shop.replace(/[^a-z0-9.-]/gi, "-").toLowerCase();
+  const legacyStorageKeys = [
+    upload.lineArtStorageKey,
+    `shops/${shopSlug}/uploads/${upload.uploadId}/line-art.png`,
+    `shops/${shopSlug}/uploads/${upload.uploadId}/line-art-black.png`,
+    `shops/${shopSlug}/uploads/${upload.uploadId}/line-art-white.png`
+  ];
+
+  const matchesLegacyToken = legacyStorageKeys.some((storageKey) =>
+    tokenMatches(signLegacyLineArtOrderFileUrl(upload, storageKey))
+  );
+
+  if (!matchesLegacyToken) {
     return null;
   }
 

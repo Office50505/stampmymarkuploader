@@ -1,5 +1,5 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { Form, useLoaderData } from "react-router";
+import { Form, useLoaderData, useRevalidator } from "react-router";
 import { TitleBar } from "@shopify/app-bridge-react";
 import prisma from "../db.server";
 import { authenticate } from "../shopify.server";
@@ -35,6 +35,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function CustomerDetailsPage() {
   const { query, rows } = useLoaderData<typeof loader>();
+  const revalidator = useRevalidator();
+  const refreshing = revalidator.state === "loading";
   return (
     <s-page>
       <TitleBar title="Customer delivery details" />
@@ -43,6 +45,9 @@ export default function CustomerDetailsPage() {
         <Form method="get" style={{ display: "flex", gap: 8, margin: "16px 0" }}>
           <input aria-label="Search details" defaultValue={query} name="q" placeholder="Name, phone, PIN ya order number" style={{ flex: 1, padding: 10 }} />
           <button type="submit">Search</button>
+          <button type="button" onClick={() => revalidator.revalidate()} disabled={refreshing} aria-busy={refreshing}>
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
         </Form>
         {rows.length ? (
           <div style={{ overflowX: "auto" }}>

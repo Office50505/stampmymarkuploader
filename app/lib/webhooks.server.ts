@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "~/db.server";
+import { orderDetailsReference } from "~/lib/customer-details.server";
 
 type OrderWebhookLineItem = {
   id?: number | string;
@@ -17,6 +18,8 @@ type OrderWebhookPayload = {
   order_number?: number | string;
   created_at?: string;
   line_items?: OrderWebhookLineItem[];
+  note_attributes?: Array<{ name?: string; value?: string }>;
+  cart_token?: string | null;
 };
 
 const cleanText = (value: string | null | undefined, maxLength: number) => {
@@ -56,6 +59,7 @@ export const processOrderCreateWebhook = async ({
   const orderName =
     payload.name ?? (payload.order_number ? `#${payload.order_number}` : null);
   const orderedAt = payload.created_at ? new Date(payload.created_at) : new Date();
+  const detailsReference = orderDetailsReference(payload);
   let linked = 0;
 
   await prisma.$transaction(async (tx) => {
@@ -66,6 +70,22 @@ export const processOrderCreateWebhook = async ({
         topic: "orders/create"
       }
     });
+
+    if (orderId) {
+      const orderData = { orderId, orderName, orderedAt };
+      const byId = detailsReference.recordId
+        ? await tx.customerDetails.updateMany({
+            where: { id: detailsReference.recordId, shop },
+            data: orderData
+          })
+        : { count: 0 };
+      if (!byId.count && detailsReference.cartToken) {
+        await tx.customerDetails.updateMany({
+          where: { shop, cartToken: detailsReference.cartToken },
+          data: orderData
+        });
+      }
+    }
 
     for (const lineItem of payload.line_items ?? []) {
       const uploadId = getLineItemProperty(lineItem, "_stampmymark_upload_id");

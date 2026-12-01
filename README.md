@@ -38,6 +38,8 @@ Uploads that never become orders remain visible in the embedded admin dashboard 
 - Webhook service: `app/lib/webhooks.server.ts`
 - Admin dashboard: `app/routes/app.uploads.tsx`
 - Storefront app proxy routes: `app/routes/apps.stamp-upload.*.tsx`
+- Delivery details endpoint: `app/routes/apps.stamp-upload.customer-details.tsx`
+- Delivery details admin view: `app/routes/app.customer-details.tsx`
 - Theme app block: `extensions/stamp-upload/blocks/upload-picture.liquid`
 - Storefront JS enhancement: `extensions/stamp-upload/assets/stamp-upload.js`
 
@@ -125,6 +127,24 @@ https://sg.storage.bunnycdn.com
 ```
 
 ## Cleanup
+
+## Customer delivery details
+
+The StampMyBrand detail form sends its validated name, phone, PIN and address to
+`POST /apps/stamp-upload/customer-details`. Shopify verifies the app proxy
+signature, then the app upserts one PostgreSQL record per shop and cart token.
+The response returns a record ID, which the theme saves in a private Shopify
+cart attribute. On `orders/create`, the app links the record to the order using
+that ID, falling back to the order's cart token. Staff can search saved records
+in the embedded app at `/app/customer-details`.
+
+The form still writes its existing cart attributes and browser session copy.
+It does not complete until both the database and cart update succeed. Customer
+shipping and payment details remain subject to Shopify checkout confirmation.
+
+The deployment start command runs `prisma migrate deploy`, which creates the
+`CustomerDetails` table. Do not put `DATABASE_URL` or app credentials in theme
+files. Run `npm test`, `npm run typecheck`, and `npm run build` before deploying.
 
 Abandoned uploads expire after `UPLOAD_RETENTION_DAYS`, defaulting to 30.
 

@@ -9,6 +9,8 @@
     "start": "react-router-serve ./build/server/index.js",
     "setup": "prisma generate && prisma migrate deploy",
     "typecheck": "react-router typegen && tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "test:db-flow": "tsx test/customer-details-db-flow.ts",
     "prisma": "prisma",
     "shopify": "shopify",
     "cleanup": "tsx scripts/expire-uploads.ts",

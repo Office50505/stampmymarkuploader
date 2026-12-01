@@ -142,6 +142,24 @@ The form still writes its existing cart attributes and browser session copy.
 It does not complete until both the database and cart update succeed. Customer
 shipping and payment details remain subject to Shopify checkout confirmation.
 
+## Experimental COD order form
+
+The product upsell can submit the already saved delivery details to the signed
+`/apps/stamp-upload/cod-order` app proxy route. The route checks the cart against
+live Shopify variant prices, verifies the uploaded logo belongs to that cart,
+then creates a pending order with `orderCreate`. A database lock prevents a
+second submission for the same cart. If Shopify's response is lost, the lock
+stays pending for manual review so a retry cannot create a duplicate order.
+
+This flow is off by default in both the app and theme. To trial it, first grant
+the app `write_orders` and reinstall/reauthorize its offline session. Set
+`SCOPES` to include `write_orders` in the app runtime. Then configure
+`COD_SHOP_DOMAIN`, `COD_SHIPPING_INR`, `COD_ALLOWED_PRODUCT_HANDLES`, and
+`COD_ORDER_FORM_ENABLED=true` in Railway. Only after verifying shipping, tax,
+discount, inventory, and Shopify's checkout policy for this single-store app,
+set `codEnabled` to `true` in the product theme snippet. Never send an Admin API
+token to the theme. Prepaid customers continue through Shopify checkout.
+
 The deployment start command runs `prisma migrate deploy`, which creates the
 `CustomerDetails` table. Do not put `DATABASE_URL` or app credentials in theme
 files. Run `npm test`, `npm run typecheck`, and `npm run build` before deploying.

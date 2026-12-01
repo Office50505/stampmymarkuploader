@@ -152,8 +152,8 @@ second submission for the same cart. If Shopify's response is lost, the lock
 stays pending for manual review so a retry cannot create a duplicate order.
 
 This flow is off by default in both the app and theme. To trial it, first grant
-the app `write_orders` and reinstall/reauthorize its offline session. Set
-`SCOPES` to include `write_orders` in the app runtime. Then configure
+the app `write_orders` and `write_app_proxy`, then reauthorize its offline session.
+Set `SCOPES` to include both scopes in the app runtime. Then configure
 `COD_SHOP_DOMAIN`, `COD_SHIPPING_INR`, `COD_ALLOWED_PRODUCT_HANDLES`, and
 `COD_ORDER_FORM_ENABLED=true` in Railway. Only after verifying shipping, tax,
 discount, inventory, and Shopify's checkout policy for this single-store app,

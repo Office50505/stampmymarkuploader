@@ -36,9 +36,13 @@ export function parseCustomerDetails(value: unknown): CustomerDetailsInput | nul
 }
 
 export function parseCartToken(value: unknown): string | null {
-  if (typeof value !== "string" || value.length > 180) return null;
-  const token = value.trim();
-  return token && /^[a-zA-Z0-9:_-]{8,180}$/.test(token) ? token : null;
+  if (typeof value !== "string" || value.length > 4096) return null;
+  const raw = value.trim();
+  const keyMarker = raw.indexOf("?key=");
+  const token = keyMarker >= 0 ? raw.slice(0, keyMarker) : raw;
+  return token && !token.startsWith("?") && token.length <= 1024 && !/[\u0000-\u001f\u007f]/.test(token)
+    ? token
+    : null;
 }
 
 type DetailsWriter = Pick<typeof prisma, "customerDetails">;

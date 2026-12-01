@@ -19,6 +19,7 @@ test("accepts a complete Indian delivery address and rejects malformed input", (
   assert.equal(parseCustomerDetails({ ...validDetails, address1: "" }), null);
   assert.equal(parseCustomerDetails({ ...validDetails, country: "United States" }), null);
   assert.equal(parseCartToken("abc12345:xyz"), "abc12345:xyz");
+  assert.equal(parseCartToken("Z2NwLXVzLWVhc3QxOjAxSkpOSEhDR05IM0tENlRBV0FDMktUWlBD?key=6184a46df0a4e29cbea6cf658ae903a6"), "Z2NwLXVzLWVhc3QxOjAxSkpOSEhDR05IM0tENlRBV0FDMktUWlBD");
   assert.equal(parseCartToken("?token=x"), null);
 });
 
